@@ -14,4 +14,4 @@ Please send us the name, or check if it is incompatible [here](IncompatiblePlugi
 Long Tags only changes the tab list. Prefixes and suffixes above the head are limited to 256 characters each.
 
 == Nametags don't show at all
-NametagEdit needs PacketEvents (2.15.0 or newer) installed as a plugin. If it's missing, the server won't load NametagEdit; check the console at startup.
+Check the console at startup. Each NametagEdit release is built for one Minecraft version; on a version it doesn't support, NametagEdit says so and disables itself. Download the release that matches your server's Minecraft version.

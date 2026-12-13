@@ -1,9 +1,8 @@
 name: NametagEdit
 main: com.nametagedit.plugin.NametagEdit
-version: ${project.version}
-api-version: '26.4'
+version: '${version}'
+api-version: '${minecraftVersion}'
 authors: [sgtcaze, Cory, Lorenzo0111, Aurelien30000]
-depend: [packetevents]
 softdepend: [LuckPerms, PlaceholderAPI]
 commands:
   ne:
