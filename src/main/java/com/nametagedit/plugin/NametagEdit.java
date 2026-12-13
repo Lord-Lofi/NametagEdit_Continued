@@ -3,10 +3,13 @@ package com.nametagedit.plugin;
 import com.nametagedit.plugin.api.INametagApi;
 import com.nametagedit.plugin.api.NametagAPI;
 import com.nametagedit.plugin.hooks.*;
+import com.nametagedit.plugin.packets.TeamPackets;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.logging.Level;
 
 /**
  * TODO:
@@ -31,6 +34,11 @@ public class NametagEdit extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
+
+        if (!checkServerVersion()) {
+            Bukkit.getPluginManager().disablePlugin(this);
+            return;
+        }
 
         manager = new NametagManager(this);
         handler = new NametagHandler(this, manager);
@@ -66,6 +74,33 @@ public class NametagEdit extends JavaPlugin {
         if (handler != null && handler.debug()) {
             getLogger().info("[DEBUG] " + message);
         }
+    }
+
+    /**
+     * NametagEdit sends its nametag packets through Minecraft's own classes, so each
+     * build targets one Minecraft version. This builds one of each packet to make sure
+     * they work on the running server.
+     *
+     * @return false if they don't, in which case NametagEdit should not run
+     */
+    private boolean checkServerVersion() {
+        String builtFor = getPluginMeta().getAPIVersion();
+        String running = Bukkit.getMinecraftVersion();
+        try {
+            TeamPackets.init();
+        } catch (LinkageError | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "This NametagEdit build is for Minecraft " + builtFor
+                    + ", but this server runs Minecraft " + running + " and NametagEdit's nametag code"
+                    + " does not work on it. Download the NametagEdit release for Minecraft " + running
+                    + ". Disabling NametagEdit.", e);
+            return false;
+        }
+        if (builtFor != null && !running.equals(builtFor) && !running.startsWith(builtFor + ".")) {
+            getLogger().warning("This NametagEdit build is for Minecraft " + builtFor + ", but this server runs Minecraft "
+                    + running + ". It passed its startup check, but if nametags look wrong, use the NametagEdit release for "
+                    + running + ".");
+        }
+        return true;
     }
 
     private boolean checkShouldRegister(String plugin) {

@@ -2,7 +2,6 @@
 
 [![Paper](https://img.shields.io/badge/Paper-26.4-blue.svg)](https://papermc.io/)
 [![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://adoptium.net/)
-[![PacketEvents](https://img.shields.io/badge/requires-PacketEvents%202.15%2B-green.svg)](https://www.spigotmc.org/resources/packetevents-api.80279/)
 [![NametagEditAPI](https://img.shields.io/badge/NTE-Developer%20API-ff69b4.svg)](documentation/Developers.creole)
 
 > **Fork of [sgtcaze/NametagEdit](https://github.com/sgtcaze/NametagEdit)** updated for Paper 26.4.
@@ -15,23 +14,22 @@ This plugin adds prefixes and suffixes to player nametags and the tab list. Tags
 
 * **Paper 26.4** (or a fork of it)
 * **Java 25**
-* **[PacketEvents](https://www.spigotmc.org/resources/packetevents-api.80279/) 2.15.0 or newer**, installed as a separate plugin
 * Optional: [LuckPerms](https://luckperms.net/), [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)
 
 ---
 
-## Changes in this fork (v5.1.0)
+## Changes in this fork (v5.2.0)
 
 | Area | Change |
 |---|---|
-| **Minecraft support** | Targets **Paper 26.4** and Java 25. Support for older Minecraft versions has been removed. |
-| **Nametag packets** | Sent through **PacketEvents** instead of reflection into server internals, so Minecraft updates are far less likely to break the plugin (usually updating PacketEvents is enough). Tags stay client-side: nothing is added to the server scoreboard. |
+| **Minecraft support** | Targets **Paper 26.4** and Java 25. Each release is built for one Minecraft version; support for older versions has been removed. |
+| **Nametag packets** | Built with Paper's server internals (compiled against Paper with paperweight) instead of reflection, so no extra plugins are needed. At startup the plugin checks they work on the running server and disables itself with a clear message if not (for example, on a Minecraft version it wasn't built for). Tags stay client-side: nothing is added to the server scoreboard. |
 | **Hex colours** | `&#RRGGBB` works in prefixes and suffixes. |
 | **PlaceholderAPI** | Placeholders still work inside tags, and NametagEdit now provides its own: `%nametagedit_prefix%`, `%nametagedit_suffix%`, `%nametagedit_group%`. |
 | **LuckPerms** | Tags refresh when LuckPerms data changes. New option `LuckPerms.UsePrefixSuffix` uses LuckPerms prefixes/suffixes as nametags (off by default). |
 | **UUID lookups** | Use the server's player cache and profile service instead of calling Mojang directly (and work on offline-mode servers). |
 | **Removed** | PermissionsEx, zPermissions, GroupManager, Guilds and LibsDisguises support; the NametagEdit 3.x data converter; bStats metrics. |
-| **Build** | Paper API 26.4, HikariCP 7 (relocated), Lombok 1.18.42, current Maven plugins. |
+| **Build** | Gradle with paperweight-userdev (Paper 26.4), HikariCP 7 (relocated), Lombok 1.18.42. |
 
 ---
 
@@ -71,20 +69,22 @@ With PlaceholderAPI installed, other plugins can use:
 
 ## Building
 
-Requires Java 25 and Maven.
+Requires Java 25. The Gradle wrapper downloads everything else.
 
 ```bash
-mvn clean package
+./gradlew build
 ```
 
-The plugin jar is output to `target/NametagEdit.jar`. Put it in your server's `plugins/` folder together with PacketEvents.
+The plugin jar is output to `build/libs/NametagEdit.jar`. Put it in your server's `plugins/` folder.
+
+The Minecraft version it builds for is set by `minecraftVersion` in `gradle.properties`.
 
 ---
 
 ## Frequently Asked Questions
 
 #### Q: Will this allow me to change my skin or display name?
-**A:** No. The plugin sends client-side scoreboard teams (via PacketEvents) to show a prefix/suffix around the vanilla name.
+**A:** No. The plugin sends client-side scoreboard teams to show a prefix/suffix around the vanilla name.
 
 #### Q: My client crashes with "Cannot remove from ID#". Why?
 **A:** A player can only belong to one scoreboard team at a time. Any two plugins that manipulate team packets will conflict. There is no workaround.

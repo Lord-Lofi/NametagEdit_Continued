@@ -51,14 +51,19 @@ jobs:
         with:
           gradle-version: ${{ hashFiles('gradlew') != '' && 'wrapper' || 'current' }}
 
+      # Checks that gradle/wrapper/gradle-wrapper.jar is an official Gradle release.
+      - name: Validate the Gradle wrapper
+        if: steps.tool.outputs.name == 'gradle' && hashFiles('gradle/wrapper/gradle-wrapper.jar') != ''
+        uses: gradle/actions/wrapper-validation@v6
+
       # paperweight sets up the Paper server code the plugin compiles against.
       # That takes a few minutes, so keep its output between runs.
       - name: Cache the Paper dev bundle setup
         if: steps.tool.outputs.name == 'gradle'
         uses: actions/cache@v4
         with:
-          path: .gradle/caches/paperweight
-          key: paperweight-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          path: ~/.gradle/caches/paperweight-userdev
+          key: paperweight-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'gradle.properties') }}
           restore-keys: paperweight-${{ runner.os }}-
 
       - name: Build (Gradle)
