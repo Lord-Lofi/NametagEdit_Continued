@@ -1,0 +1,92 @@
+# Builds the plugin JAR for a release tag and attaches it to that release.
+#
+# Runs by itself when a release is published. For an existing tag (such as an
+# older release), run it by hand: Actions → Release JAR → Run workflow, and
+# enter the tag. Attaching works for published and draft releases; if the tag
+# has no release yet, the JAR is kept as this run's artifact instead.
+#
+# From v5.2.0 NametagEdit builds with Gradle; older tags build with Maven.
+# The build tool and Java version are read from the tag itself.
+name: Release JAR
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build, for example v5.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the JAR to the release
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Detect the build tool and Java version
+        id: build
+        run: |
+          if [ -f build.gradle.kts ]; then
+            version=$(sed -n 's:.*JavaLanguageVersion\.of(\([0-9][0-9]*\)).*:\1:p' build.gradle.kts | head -n 1)
+            echo "tool=gradle" >> "$GITHUB_OUTPUT"
+            echo "jar=build/libs/NametagEdit.jar" >> "$GITHUB_OUTPUT"
+          else
+            pom_value() { sed -n "s:.*<$1>\([0-9][0-9.]*\)</$1>.*:\1:p" pom.xml | head -n 1; }
+            version=$(pom_value maven.compiler.release)
+            [ -n "$version" ] || version=$(pom_value release)
+            [ -n "$version" ] || version=$(pom_value source)
+            version=${version#1.}
+            echo "tool=maven" >> "$GITHUB_OUTPUT"
+            echo "jar=target/NametagEdit.jar" >> "$GITHUB_OUTPUT"
+          fi
+          echo "java=${version:-25}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java ${{ steps.build.outputs.java }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ steps.build.outputs.java }}
+          cache: ${{ steps.build.outputs.tool == 'maven' && 'maven' || '' }}
+
+      - name: Set up Gradle
+        if: steps.build.outputs.tool == 'gradle'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build (Gradle)
+        if: steps.build.outputs.tool == 'gradle'
+        run: ./gradlew build
+
+      - name: Build (Maven)
+        if: steps.build.outputs.tool == 'maven'
+        run: mvn -B -ntp package
+
+      - name: Upload the JAR as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NametagEdit-${{ env.TAG }}
+          path: ${{ steps.build.outputs.jar }}
+          if-no-files-found: error
+
+      - name: Attach the JAR to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JAR: ${{ steps.build.outputs.jar }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR" --clobber --repo "$GITHUB_REPOSITORY"
+            echo "Attached the JAR to release $TAG."
+          else
+            echo "No release for $TAG yet. The JAR is in this run's artifacts."
+          fi
