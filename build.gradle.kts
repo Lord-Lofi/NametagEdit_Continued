@@ -16,8 +16,17 @@ java {
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
-    // PlaceholderAPI
-    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+    // PlaceholderAPI. Only asked for me.clip artifacts, so an outage there
+    // can't break resolving anything else (such as Paper's dev bundle, whose
+    // "+" version makes Gradle list versions in every repository it may use).
+    exclusiveContent {
+        forRepository {
+            maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+        }
+        filter {
+            includeGroup("me.clip")
+        }
+    }
 }
 
 dependencies {
